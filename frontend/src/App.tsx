@@ -90,7 +90,7 @@ function App() {
     const checkConnection = async () => {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 1500);
+        const timeoutId = setTimeout(() => controller.abort(), 60000);
         await fetch("https://agentic-vehicle-copilot.onrender.com/api/analyze", {    
           method: "OPTIONS",
           signal: controller.signal,
