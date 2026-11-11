@@ -14,6 +14,23 @@ weather intelligence, safety analysis, nearby service center recommendations, an
 - FAISS Vector Database
 - Gemini Integration
 
+## 📸 Application Screenshots
+
+### Dashboard
+![Vehicle Copilot Dashboard](images/Dashboard.png)
+
+### AI Chat Response
+![AI Chat Response](images/CHAT%20RESPONSE1.png)
+
+### Vehicle Manual Summary
+![Vehicle Manual Summary](images/manual%20summary.png)
+
+### Weather Information
+![Weather Card](images/Weather%20card.png)
+
+### Nearby Service Centers
+![Service Center](images/service%20card.png)
+
 ## Tech Stack
 
 ### Backend
