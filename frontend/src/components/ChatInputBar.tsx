@@ -5,7 +5,7 @@ import { Mic, MicOff, Send, Volume2 } from "lucide-react";
 interface ChatInputBarProps {
   onSend: (query: string) => void;
   isLoading: boolean;
-  isBackendConnected: boolean;
+  linkState: "connecting" | "online" | "offline";
   voiceState: "idle" | "listening" | "understanding" | "analyzing" | "speaking";
   onVoiceToggle: () => void;
 }
@@ -13,7 +13,7 @@ interface ChatInputBarProps {
 export const ChatInputBar: React.FC<ChatInputBarProps> = ({
   onSend,
   isLoading,
-  isBackendConnected,
+  linkState,
   voiceState,
   onVoiceToggle,
 }) => {
@@ -62,9 +62,11 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 ? "Listening..."
                 : voiceState === "speaking"
                   ? "Speaking response..."
-                  : isBackendConnected
+                  : linkState === "online"
                     ? "Describe your vehicle issue..."
-                    : "Backend offline — type a query anyway..."
+                    : linkState === "connecting"
+                      ? "Connecting to backend... you can type your issue now"
+                      : "Backend offline — type a query to retry..."
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
