@@ -27,14 +27,16 @@ import {
    Types
    ============================================ */
 
-interface DiagnosticsData {
+export interface DiagnosticsData {
   query: string;
   processing_time: string;
+  summary_source?: "gemini" | "rule-based";
   raw_agents_data: {
     risk: string;
     weather: any;
     manual: string;
     service_centre: any[];
+    service_search_url?: string | null;
   };
   summary: {
     issue_summary: string;
@@ -153,7 +155,7 @@ const WeatherSection: React.FC<{
   weather: any;
   weatherImpact?: string;
 }> = ({ weather, weatherImpact }) => {
-  if (!weather || weather.error) return null;
+  if (!weather || weather.error || (weather.temperature === undefined && !weather.condition)) return null;
 
   return (
     <div className="weather-section">
@@ -163,7 +165,10 @@ const WeatherSection: React.FC<{
           Cabin Telemetry
         </h4>
         {weather.condition && (
-          <span className="condition-tag">{weather.condition}</span>
+          <span className="condition-tag">
+            {weather.city ? `${weather.city} · ` : ""}
+            {weather.condition}
+          </span>
         )}
       </div>
 
@@ -196,7 +201,7 @@ const WeatherSection: React.FC<{
             <div className="wm-label">Wind m/s</div>
           </div>
         )}
-        {weather.visibility !== undefined && (
+        {weather.visibility !== undefined && weather.visibility !== null && (
           <div className="weather-metric">
             <Eye size={14} className="metric-icon" />
             <div className="wm-val">{weather.visibility}</div>
@@ -364,14 +369,18 @@ const ManualSection: React.FC<{ manualText?: string; manualSummary?: any }> = ({
   );
 };
 
-const ServiceSection: React.FC<{ centres?: any[] }> = ({ centres }) => {
-  if (!centres || centres.length === 0) return null;
+const ServiceSection: React.FC<{ centres?: any[]; searchUrl?: string | null }> = ({ centres, searchUrl }) => {
+  const hasCentres = !!centres && centres.length > 0;
+  if (!hasCentres && !searchUrl) return null;
   return (
     <div className="service-section">
       <h4>
         <Wrench size={13} /> Nearby Workshops
       </h4>
-      {centres.map((centre: any, idx: number) => {
+      {!hasCentres && (
+        <div className="service-address">No mapped workshops were found close by on OpenStreetMap.</div>
+      )}
+      {(centres || []).map((centre: any, idx: number) => {
         const navigateUrl = `https://www.google.com/maps/dir/?api=1&destination=${centre.latitude},${centre.longitude}`;
         const mapsUrl = `https://www.google.com/maps?q=${centre.latitude},${centre.longitude}`;
         return (
@@ -434,6 +443,19 @@ const ServiceSection: React.FC<{ centres?: any[] }> = ({ centres }) => {
           </div>
         );
       })}
+      {searchUrl && (
+        <a
+          href={searchUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="map-link"
+          title="Search for more car repair workshops on Google Maps"
+          style={{ justifyContent: "center", marginTop: "0.4rem", padding: "0.35rem 0.5rem" }}
+        >
+          <ExternalLink size={10} />
+          More workshops on Google Maps
+        </a>
+      )}
     </div>
   );
 };
@@ -557,14 +579,16 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
           {raw?.manual && <ManualSection manualText={raw.manual} manualSummary={summary?.manual_summary} />}
 
           {/* Service Centre */}
-          {raw?.service_centre && (
-            <ServiceSection centres={raw.service_centre} />
+          {(raw?.service_centre || raw?.service_search_url) && (
+            <ServiceSection centres={raw?.service_centre} searchUrl={raw?.service_search_url} />
           )}
 
           {/* Processing Time */}
           {diagnostics?.processing_time && (
             <div className="processing-time">
               ⚡ {diagnostics.processing_time}s
+              {diagnostics.summary_source &&
+                (diagnostics.summary_source === "gemini" ? " · AI SUMMARY: GEMINI" : " · RULE-BASED SUMMARY")}
             </div>
           )}
         </div>
