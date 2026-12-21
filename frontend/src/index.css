@@ -146,6 +146,12 @@ h3,
   animation: pulse-red 1s infinite;
 }
 
+.status-dot.connecting {
+  background-color: var(--cyber-yellow);
+  box-shadow: var(--glow-yellow);
+  animation: pulse-green 0.8s infinite;
+}
+
 @keyframes pulse-green {
 
   0%,
