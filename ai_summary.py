@@ -206,9 +206,61 @@ def _weather_impact(weather):
     return text + (" " + " ".join(advice) if advice else "")
 
 
+_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“(])")
+_WORD = re.compile(r"[a-z]{3,}")
+_SKIP_WORDS = {"the", "and", "for", "with", "this", "that", "what", "when", "how", "does", "my", "car",
+               "vehicle", "there", "have", "from", "your", "are", "not", "can", "why", "its", "it's"}
+
+
+def _manual_sentences(manual_text, query, limit=4):
+    """Picks the manual sentences that best match the question, for questions the
+    playbook doesn't cover. Without this, every such question got the same generic text."""
+    if not isinstance(manual_text, str) or "[Manual p." not in manual_text:
+        return []
+    try:
+        from manual_agent import SYNONYMS
+    except Exception:
+        SYNONYMS = {}
+    raw_words = re.findall(r"[a-z]+", query.lower())
+    expanded = list(raw_words) + [syn for w in raw_words for syn in SYNONYMS.get(w, [])]
+    q_words = {w[:5] for w in expanded if len(w) >= 3 and w not in _SKIP_WORDS}
+    if not q_words:
+        return []
+    scored, seen = [], set()
+    sentences = []
+    for block in re.split(r"\[Manual p\.\d+\]", manual_text):
+        # PDF text breaks lines mid-sentence and hyphenates words; join it back first.
+        flat = re.sub(r"-\n(?=[a-z])", "", block)
+        flat = re.sub(r"\s*[●■▶•]\s*", ". ", flat)  # manual bullets start new sentences
+        flat = re.sub(r"\.\s*\.", ".", " ".join(flat.split()))
+        sentences.extend(_SENT_SPLIT.split(flat))
+    for order, raw in enumerate(sentences):
+        sent = raw.strip(" -•■▶●")
+        # Skip fragments: a chunk can start mid-sentence, and short or very long bits read badly.
+        if not (40 <= len(sent) <= 240) or not sent[0].isupper() or sent[-1] not in ".!":
+            continue
+        if "...." in sent or sent.count("■") or sent.lower().startswith(("warning", "caution", "notice")) and len(sent) < 50:
+            continue
+        if sent.lower() in seen:
+            continue
+        hits = len(q_words & {w[:5] for w in _WORD.findall(sent.lower())})
+        if hits:
+            seen.add(sent.lower())
+            scored.append((hits, -order, sent))
+    scored.sort(reverse=True)
+    return [s for _, _, s in scored[:limit]]
+
+
 def fallback_summary(query, result):
     q = query.lower()
-    entry = next((v for v in PLAYBOOK.values() if re.search(v["match"], q)), GENERIC)
+    entry = next((v for v in PLAYBOOK.values() if re.search(v["match"], q)), None)
+    if entry is None:
+        found = _manual_sentences(result.get("manual"), query)
+        entry = dict(GENERIC)
+        if found:
+            entry["summary"] = "These are the closest matching passages in the owner's manual."
+            entry["actions"] = found[:3] + ["Have the vehicle inspected at a workshop if the problem continues."]
+            entry["tips"] = found[3:] or GENERIC["tips"]
     risk = result.get("risk", "LOW")
     actions = list(entry["actions"])
     if result.get("service_centre"):
