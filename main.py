@@ -14,6 +14,7 @@ load_dotenv()
 from supervisor import process_query, build_context  # noqa: E402
 from ai_summary import summarize, gemini_configured  # noqa: E402
 from manual_agent import get_index  # noqa: E402
+from intent import classify, SUGGESTIONS  # noqa: E402
 import weather_tool  # noqa: E402
 
 MAX_QUERY_LENGTH = 500
@@ -46,6 +47,20 @@ async def analyze_issue(request):
 
     start_time = time.time()
 
+    # Small talk ("hello", "thanks", "what can you do?") and off-topic messages get a short
+    # chat reply instead of a full diagnostic. Only vehicle questions go to the agents.
+    intent, reply = await run_in_threadpool(classify, query)
+    if reply is not None:
+        print(f"Intent: {intent}, answered without the agents")
+        return JSONResponse({
+            "type": "chat",
+            "intent": intent,
+            "query": query,
+            "reply": reply,
+            "suggestions": SUGGESTIONS,
+            "processing_time": f"{time.time() - start_time:.2f}",
+        })
+
     # The agents and Gemini make blocking network calls. Running them in a worker thread
     # keeps the event loop free, so /api/health keeps answering while a query is processed.
     # (Before this, one slow query froze the whole server and the UI showed OFFLINE.)
@@ -54,6 +69,7 @@ async def analyze_issue(request):
     summary, source = await run_in_threadpool(summarize, query, result, context)
 
     return JSONResponse({
+        "type": "diagnostic",
         "query": query,
         "processing_time": f"{time.time() - start_time:.2f}",
         "summary_source": source,

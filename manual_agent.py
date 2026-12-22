@@ -87,6 +87,21 @@ class _BM25Index:
         self.avgdl = (sum(self.doc_len) / n) if n else 1.0
         self.idf = {term: math.log(1 + (n - f + 0.5) / (f + 0.5)) for term, f in df.items()}
 
+    def best_score(self, query):
+        """Highest BM25 score for the query, used to tell car questions from off-topic ones."""
+        q_terms = Counter(_query_tokens(query))
+        best = 0.0
+        for i, tf in enumerate(self.doc_tf):
+            dl = self.doc_len[i] or 1
+            score = 0.0
+            for term, q_weight in q_terms.items():
+                f = tf.get(term)
+                if f:
+                    idf = self.idf.get(term, 0.0)
+                    score += q_weight * idf * (f * (self.k1 + 1)) / (f + self.k1 * (1 - self.b + self.b * dl / self.avgdl))
+            best = max(best, score * self.weight[i])
+        return best
+
     def search(self, query, k=5):
         q_terms = Counter(_query_tokens(query))
         if not q_terms:
@@ -123,6 +138,13 @@ def get_index():
             print("Error loading manual chunks:", e)
             _index = "FAILED"
     return _index
+
+
+def manual_match_score(query):
+    index = get_index()
+    if index == "FAILED" or index is None:
+        return 0.0
+    return index.best_score(query)
 
 
 def _clean(text):
