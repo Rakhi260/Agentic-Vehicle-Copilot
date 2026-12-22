@@ -401,6 +401,13 @@ function App() {
   return (
     <div className="app-container">
       {/* ======== SIDEBAR ======== */}
+      {sidebarOpen && (
+        <button
+          className="sidebar-overlay"
+          aria-label="Close menu"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
       <aside className={`chat-sidebar ${sidebarOpen ? "open" : ""}`}>
         <div className="sidebar-header">
           <div className="sidebar-logo">
@@ -421,7 +428,6 @@ function App() {
           <button
             onClick={() => setSidebarOpen(false)}
             style={{
-              display: "none",
               background: "transparent",
               border: "none",
               color: "var(--text-secondary)",
@@ -429,6 +435,7 @@ function App() {
               marginLeft: "auto",
             }}
             className="sidebar-close-btn"
+            aria-label="Close menu"
           >
             <X size={20} />
           </button>
@@ -496,6 +503,7 @@ function App() {
                 display: "none",
               }}
               className="hamburger-btn"
+              aria-label="Open menu: telemetry status, voice and quick diagnostics"
             >
               <Menu size={20} />
             </button>

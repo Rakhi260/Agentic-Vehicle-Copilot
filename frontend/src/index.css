@@ -1233,6 +1233,30 @@ h3,
    RESPONSIVE
    ======================================== */
 
+/* Desktop: the sidebar is always visible, so no close button or overlay. */
+.sidebar-close-btn {
+  display: none;
+}
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  background: rgba(0, 0, 0, 0.55);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .sidebar-close-btn {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem;
+  }
+}
+
 @media (max-width: 768px) {
   .chat-sidebar {
     position: fixed;
@@ -1245,6 +1269,17 @@ h3,
 
   .chat-sidebar.open {
     transform: translateX(0);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  }
+
+  /* The menu button is hidden inline for desktop; show it on phones and tablets. */
+  .hamburger-btn {
+    display: flex !important;
+    align-items: center;
+  }
+
+  .sidebar-overlay {
+    display: block;
   }
 
   .chat-message {
