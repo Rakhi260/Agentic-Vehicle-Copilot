@@ -27,7 +27,18 @@ import {
    Types
    ============================================ */
 
+/** Reply to small talk or an off-topic message: plain text, no diagnostic card. */
+export interface ChatReplyData {
+  type: "chat";
+  intent: string;
+  query: string;
+  reply: string;
+  suggestions?: string[];
+  processing_time: string;
+}
+
 export interface DiagnosticsData {
+  type?: "diagnostic";
   query: string;
   processing_time: string;
   summary_source?: "gemini" | "rule-based";
