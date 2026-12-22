@@ -25,6 +25,7 @@ API_KEY = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").str
 # keys that already used them, so newer ones come first.
 MODELS = [m.strip() for m in os.getenv("GEMINI_MODEL", "").split(",") if m.strip()] or [
     "gemini-flash-latest",
+    "gemini-3.6-flash",
     "gemini-3.5-flash",
     "gemini-2.5-flash",
 ]
@@ -60,8 +61,11 @@ def _call_gemini(prompt):
 
         if resp.status_code != 200:
             print(f"Gemini {model} returned {resp.status_code}: {' '.join(resp.text.split())[:300]}")
-            if "API_KEY_INVALID" in resp.text or "API key not valid" in resp.text or resp.status_code == 401:
-                return None  # bad key, other models won't help
+            # A truly wrong key fails for every model, so stop. Newer "AQ." keys can be
+            # rejected by one model (ACCESS_TOKEN_TYPE_UNSUPPORTED) yet accepted by another,
+            # so in that case keep trying the rest of the list.
+            if "API_KEY_INVALID" in resp.text and "ACCESS_TOKEN_TYPE_UNSUPPORTED" not in resp.text:
+                return None
             continue
 
         try:
