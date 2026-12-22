@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { ChatMessage } from "./components/ChatMessage";
-import type { ChatMessageData, DiagnosticsData } from "./components/ChatMessage";
+import type { ChatMessageData, ChatReplyData, DiagnosticsData } from "./components/ChatMessage";
 import { ChatInputBar } from "./components/ChatInputBar";
 import {
   API_BASE,
@@ -319,8 +319,25 @@ function App() {
         throw new Error(`Diagnostics request failed with status ${response.status}`);
       }
 
-      const resData: DiagnosticsData = await response.json();
+      const data: DiagnosticsData | ChatReplyData = await response.json();
       recordHealth(true);
+
+      // Small talk ("hello", "thanks") and off-topic messages come back as a plain chat
+      // reply. Show it as a normal message instead of a diagnostic card.
+      if (data.type === "chat") {
+        setAgentProgress(5);
+        setMessages((prev) => [
+          ...prev,
+          { id: nextMsgId(), role: "copilot", text: data.reply, timestamp: new Date() },
+        ]);
+        if (voiceEnabled) {
+          speakText(data.reply);
+        } else {
+          setVoiceState("idle");
+        }
+        return;
+      }
+      const resData: DiagnosticsData = data;
 
       // Finish agent checklist
       setAgentProgress(5);
