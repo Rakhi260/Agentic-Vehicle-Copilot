@@ -2,6 +2,11 @@
 An AI-powered Multi-Agent Vehicle Assistant that helps drivers diagnose vehicle issues using RAG,
 weather intelligence, safety analysis, nearby service center recommendations, and voice interaction.
 
+**Live demo:** [agentic-vehicle-copilot.vercel.app](https://agentic-vehicle-copilot.vercel.app)
+(the free backend sleeps when idle, so the first answer can take up to a minute)
+
+**Portfolio:** [rakhi260.github.io](https://rakhi260.github.io)
+
 ## Features
 
 - RAG-based Vehicle Manual Retrieval
@@ -11,8 +16,10 @@ weather intelligence, safety analysis, nearby service center recommendations, an
 - Voice Input (Speech-to-Text)
 - Text-to-Speech Response
 - Multi-Agent Architecture
-- FAISS Vector Database
-- Gemini Integration
+- Understands small talk and off-topic messages, and only runs the agents for vehicle questions
+- BM25 manual search in the live app (FAISS + sentence-transformers in the original version)
+- Gemini summaries, with a rule-based fallback when the model is unavailable
+- Works on phones (slide-out menu for the quick diagnostics)
 
 ## 📸 Application Screenshots
 
